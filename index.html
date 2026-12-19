@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Python Quest</title>
+<meta name="claude:search" content="Herní kurz Pythonu pro začátečníky v češtině: mapa světů jako v plošinovce, každý svět učí jednu věc (print, proměnné, input, if/else, cykly) a končí boss levelem, kde postavíš hru na hádání čísla. Krátká vysvětlení, příklady k vyzkoušení a výzvy ve skutečném Python editoru v prohlížeči, který kód hned zkontroluje a rozdá mince. A game-themed Python course for beginners, in Czech.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#10122a);--ink:light-dark(#14172e,#eef0ff);--soft:light-dark(#4a5078,#a9b0e0);
+--panel:light-dark(#eef4ff,#1a1d3c);--line:light-dark(#d5ddf3,#2d3263);
+--sky1:light-dark(#38b6ff,#0b1538);--sky2:light-dark(#bdeeff,#2b2d6e);
+--far:light-dark(#9fe3b0,#1d4148);--hill:light-dark(#38b84a,#17603a);--hill2:light-dark(#2a9a3b,#114a2c);
+--dirt:light-dark(#c9773b,#6e3a1a);--dirt2:light-dark(#a35a25,#4f2811);--cloud:light-dark(#ffffff,#3a3f7a);
+--coin:#ffc61a;--coin2:#e09a00;--red:light-dark(#e8364f,#ff5a72);--blue:light-dark(#1f56e0,#86a8ff);
+--ok:light-dark(#11804a,#4fdc8f);--code:#15172b;--codeink:#e8ebff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+:fullscreen{overflow-y:auto;background:var(--bg)}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.px{font-variant-ligatures:none;font-family:Bungee,Nunito,system-ui,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--coin);outline-offset:2px}
+code{font-family:"JetBrains Mono",monospace;font-size:.92em;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:0 5px;overflow-wrap:anywhere}
+.scroll{overflow-x:auto}
+
+/* top bar */
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px max(3vw,16px);background:var(--bg);border-bottom:2px solid var(--line)}
+header .logo{font-family:Bungee,sans-serif;font-size:24px;font-weight:700;display:flex;align-items:center;gap:8px;background:none;border:0;color:var(--ink);padding:6px 0;min-height:44px}
+header .sp{flex:1}
+.coins{display:flex;align-items:center;gap:8px;font-weight:800;font-size:18px}
+.rank{color:var(--soft);font-weight:600;font-size:14px}
+.nav{min-height:44px;padding:0 16px;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--ink);font-weight:800}
+.nav[aria-current=page]{border-color:var(--blue);color:var(--blue)}
+
+/* map */
+#map .stage{overflow-x:auto;background:var(--sky1)}
+#map svg{display:block;width:100%;min-width:760px;height:auto}
+.node{cursor:pointer}
+.node:focus{outline:none}
+.node:focus-visible .ring{stroke:var(--coin);stroke-width:8}
+.node.locked{cursor:not-allowed}
+.node text{font-family:Bungee,sans-serif;font-weight:700}
+.pulse{animation:pulse 1.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pulse{50%{transform:scale(1.12)}}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:32px;align-items:start}
+.hero h1{font-size:clamp(32px,5vw,52px)}
+.hero p{max-width:62ch;font-size:17px}
+.next{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:20px}
+.next h3{font-size:24px;margin:4px 0 8px}
+.go{min-height:48px;padding:0 22px;border-radius:12px;border:0;background:var(--red);color:#fff;font-weight:800;font-size:17px;box-shadow:0 4px 0 #a01d31}
+.go:active{transform:translateY(2px);box-shadow:0 2px 0 #a01d31}
+.worlds{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin-top:28px}
+.wcard{border:2px solid var(--line);border-radius:16px;padding:14px 16px;background:var(--bg);text-align:left;color:var(--ink)}
+.wcard[disabled]{opacity:.55;cursor:not-allowed}
+.wcard b{display:block;font-family:Bungee,sans-serif;font-size:19px}
+.wcard small{color:var(--soft);font-size:14px}
+.bar{height:10px;border-radius:6px;background:var(--line);margin-top:10px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--coin)}
+.save{color:var(--soft);font-size:14px;margin-top:20px}
+
+/* lesson */
+.lhead{background:var(--sky1);color:#fff;padding:22px max(4vw,16px)}
+:root .lhead{background:linear-gradient(180deg,var(--sky1),color-mix(in srgb,var(--sky1) 70%,#000))}
+.lhead .wrap{display:flex;gap:16px;align-items:end;flex-wrap:wrap}
+.lhead h1{font-size:clamp(30px,4.5vw,46px);text-shadow:0 3px 0 rgba(0,0,0,.25)}
+.lhead p{margin:6px 0 0;max-width:60ch;font-size:17px}
+.lhead .chip{background:rgba(0,0,0,.25);border-radius:20px;padding:4px 12px;font-weight:800;font-size:14px}
+.lesson{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:28px;max-width:1340px;margin:0 auto;padding:24px max(3vw,16px) 60px}
+.col h2{font-size:26px;margin:22px 0 10px}
+.card{border:2px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:14px;background:var(--bg)}
+.card h3{font-size:20px;margin-bottom:6px}
+.card p{margin:6px 0}
+.ex{background:var(--code);color:var(--codeink);border-radius:10px;padding:12px 14px;margin:10px 0 6px;font:14px/1.55 "JetBrains Mono",monospace;white-space:pre;overflow-x:auto}
+.try{min-height:40px;padding:0 14px;border-radius:10px;border:2px solid var(--blue);background:none;color:var(--blue);font-weight:800}
+.ch{border:2px solid var(--line);border-radius:16px;margin-bottom:12px;background:var(--bg);overflow:hidden}
+.ch>button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--panel);border:0;color:var(--ink);padding:12px 16px;min-height:56px}
+.ch>button b{font-family:Bungee,sans-serif;font-size:19px;flex:1}
+.ch.on{border-color:var(--blue)}
+.ch .body{padding:12px 16px 16px;display:none}
+.ch.on .body{display:block}
+.badge{width:30px;height:30px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;background:var(--line);color:var(--ink)}
+.done .badge{background:var(--coin);color:#3a2600}
+.hint{background:color-mix(in srgb,var(--coin) 18%,var(--bg));border-radius:10px;padding:8px 12px;margin-top:8px}
+.small{min-height:40px;padding:0 12px;border-radius:10px;border:2px solid var(--line);background:var(--panel);color:var(--ink);font-weight:700;margin:8px 8px 0 0}
+
+/* editor */
+.ide{position:sticky;top:76px;display:flex;flex-direction:column;gap:10px}
+.ide .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ide .file{font-family:"JetBrains Mono",monospace;font-size:14px;color:var(--soft);flex:1}
+.ide .file b{color:var(--ink)}
+.run{min-height:44px;padding:0 18px;border-radius:12px;border:0;font-weight:800;color:#fff;background:var(--ok);box-shadow:0 4px 0 color-mix(in srgb,var(--ok) 60%,#000)}
+:root[data-theme=dark] .run,.run{color:#fff}
+.chk{min-height:44px;padding:0 18px;border-radius:12px;border:0;font-weight:800;color:#3a2600;background:var(--coin);box-shadow:0 4px 0 var(--coin2)}
+.chk[disabled],.run[disabled]{opacity:.5;cursor:wait}
+.ghost{min-height:44px;padding:0 12px;border-radius:12px;border:2px solid var(--line);background:none;color:var(--ink);font-weight:700}
+.ed{position:relative;height:clamp(260px,44vh,460px);background:var(--code);border-radius:14px;overflow:hidden;border:2px solid #2b2f55;--fs:15px}
+.ed pre,.ed textarea{position:absolute;inset:0;margin:0;padding:14px 14px 14px 52px;font:var(--fs)/1.6 "JetBrains Mono",monospace;white-space:pre;tab-size:4;border:0;letter-spacing:0}
+.ed pre{color:var(--codeink);overflow:hidden;pointer-events:none}
+.ed textarea{background:transparent;color:transparent;caret-color:#fff;resize:none;outline:none;overflow:auto;-webkit-text-fill-color:transparent}
+.ed textarea::selection{background:rgba(120,150,255,.45)}
+.ed .gut{white-space:pre;position:absolute;left:0;top:0;width:40px;padding-top:14px;text-align:right;color:#5d6390;font:var(--fs)/1.6 "JetBrains Mono",monospace;pointer-events:none}
+.ed:focus-within{border-color:var(--coin)}
+.k{color:#ff7ab2}.s{color:#9de88a}.n{color:#ffcc66}.c{color:#7c83b5;font-style:italic}.b{color:#6fd3ff}
+.con{background:#0b0c1a;color:#e8ebff;border-radius:14px;min-height:150px;max-height:40vh;overflow:auto;padding:12px 14px;font:14px/1.55 "JetBrains Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.con .sys{color:#8a90c4}.con .err{color:#ff8a9a}.con .win{color:#ffd54a}.con .echo{color:#6fd3ff}
+.con input{background:#1c1f3d;border:2px solid #6fd3ff;color:#fff;border-radius:6px;font:16px "JetBrains Mono",monospace;padding:2px 8px;width:min(260px,100%)}
+.msg{border-radius:14px;padding:12px 14px;font-weight:700;display:none}
+.msg.show{display:block}
+.msg.good{background:color-mix(in srgb,var(--coin) 30%,var(--bg));border:2px solid var(--coin2)}
+.msg.bad{background:color-mix(in srgb,var(--red) 14%,var(--bg));border:2px solid var(--red)}
+.msg button{margin-top:8px}
+.pop{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);font-family:Bungee,sans-serif;font-size:44px;color:var(--coin);text-shadow:0 3px 0 #7a4b00,0 0 18px rgba(0,0,0,.4);pointer-events:none;z-index:50;animation:pop 1.1s ease-out forwards}
+@keyframes pop{from{opacity:0;transform:translate(-50%,-20%) scale(.6)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}to{opacity:0;transform:translate(-50%,-120%) scale(1)}}
+footer{border-top:2px solid var(--line);color:var(--soft);font-size:14px}
+@media(max-width:900px){.lesson,.hero{grid-template-columns:minmax(0,1fr)}.ide{position:static}}
+@media(max-width:600px){.ed{--fs:16px}header .rank{display:none}}
+@media(prefers-reduced-motion:reduce){.pulse,.pop{animation:none}.pop{display:none}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <button class="logo" id="home" aria-label="Zpět na mapu světa">
+    <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="2" y="2" width="24" height="24" rx="4" fill="#ffc61a" stroke="#7a4b00" stroke-width="2"/><text x="14" y="20" text-anchor="middle" font-family="Bungee" font-weight="700" font-size="17" fill="#7a4b00">?</text></svg>
+    Python Quest
+  </button>
+  <span class="sp"></span>
+  <span class="coins" title="Mince: za každou výzvu dostaneš 100"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><ellipse cx="11" cy="11" rx="8" ry="10" fill="#ffc61a" stroke="#7a4b00" stroke-width="2"/><rect x="9.5" y="5" width="3" height="12" rx="1.5" fill="#e09a00"/></svg><span id="coinN">0</span></span>
+  <span class="rank" id="rank">Nováček</span>
+  <button class="nav" id="navMap">Mapa</button>
+  <button class="nav" id="navPlay">Hřiště</button>
+  <button class="nav" id="fsBtn" title="Celá obrazovka (Esc pro návrat)">Celá obrazovka</button>
+</header>
+
+<main>
+<section id="map">
+  <div class="stage" aria-label="Mapa světa">
+    <svg id="mapSvg" viewBox="0 0 1200 470" role="img" aria-label="Mapa světa se šesti levely">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sky1)"/><stop offset="1" stop-color="var(--sky2)"/></linearGradient>
+        <linearGradient id="lava" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a1f"/><stop offset="1" stop-color="#d42a1a"/></linearGradient>
+      </defs>
+      <rect width="1200" height="470" fill="url(#sky)"/>
+      <circle cx="1080" cy="80" r="42" fill="light-dark(#fff3a6,#f2f0d8)" style="fill:var(--coin);opacity:.9"/>
+      <g fill="var(--cloud)" opacity=".95">
+        <g transform="translate(150 70)"><ellipse cx="0" cy="18" rx="56" ry="18"/><circle cx="-18" cy="8" r="22"/><circle cx="16" cy="2" r="28"/></g>
+        <g transform="translate(560 50)"><ellipse cx="0" cy="18" rx="70" ry="18"/><circle cx="-22" cy="6" r="24"/><circle cx="20" cy="0" r="32"/></g>
+        <g transform="translate(880 110) scale(.7)"><ellipse cx="0" cy="18" rx="56" ry="18"/><circle cx="-18" cy="8" r="22"/><circle cx="16" cy="2" r="28"/></g>
+      </g>
+      <path d="M0 300 Q120 190 260 270 T520 250 T800 230 T1200 240 V470 H0Z" fill="var(--far)"/>
+      <path d="M0 350 Q100 280 210 320 Q330 360 420 300 Q520 240 640 300 Q760 350 860 290 Q980 230 1200 310 V470 H0Z" fill="var(--hill)"/>
+      <path d="M0 395 H1200 V470 H0Z" fill="var(--dirt)"/>
+      <path d="M0 395 H1200 V410 H0Z" fill="var(--hill2)"/>
+      <g fill="var(--dirt2)"><rect x="40" y="425" width="34" height="12" rx="3"/><rect x="240" y="440" width="44" height="12" rx="3"/><rect x="470" y="428" width="30" height="12" rx="3"/><rect x="720" y="444" width="40" height="12" rx="3"/><rect x="960" y="430" width="36" height="12" rx="3"/></g>
+      <!-- pipe -->
+      <g transform="translate(970 330)"><rect x="0" y="12" width="44" height="60" fill="#1fa34a"/><rect x="-6" y="0" width="56" height="20" rx="3" fill="#2cc45b" stroke="#0f6b2e" stroke-width="3"/><rect x="6" y="20" width="8" height="52" fill="#53e07f" opacity=".7"/></g>
+      <!-- question blocks -->
+      <g transform="translate(560 150)"><rect width="38" height="38" rx="4" fill="#ffc61a" stroke="#7a4b00" stroke-width="3"/><text x="19" y="29" text-anchor="middle" font-family="Bungee" font-weight="700" font-size="26" fill="#7a4b00">?</text></g>
+      <g transform="translate(598 150)"><rect width="38" height="38" rx="2" fill="#c9773b" stroke="#5a2d12" stroke-width="3"/><path d="M0 19H38M19 0V19M10 19V38M28 19V38" stroke="#5a2d12" stroke-width="2"/></g>
+      <!-- spikes / geometry -->
+      <g transform="translate(560 360)" fill="#1b1f3b"><path d="M0 35 L14 5 L28 35Z"/><path d="M28 35 L42 5 L56 35Z"/></g>
+      <!-- castle -->
+      <g transform="translate(1035 175)">
+        <rect x="0" y="40" width="130" height="130" fill="#8a8fb0"/><rect x="0" y="40" width="40" height="130" fill="#6f7496"/>
+        <g fill="#8a8fb0"><rect x="0" y="22" width="22" height="22"/><rect x="36" y="22" width="22" height="22"/><rect x="72" y="22" width="22" height="22"/><rect x="108" y="22" width="22" height="22"/></g>
+        <path d="M45 170 V125 a20 20 0 0 1 40 0 V170Z" fill="#1b1f3b"/>
+        <rect x="63" y="-30" width="4" height="54" fill="#1b1f3b"/><path d="M67 -30 L100 -18 L67 -6Z" fill="var(--red)"/>
+      </g>
+      <path id="trail" d="" fill="none" stroke="#fff" stroke-width="7" stroke-dasharray="2 14" stroke-linecap="round" opacity=".85"/>
+      <g id="nodes"></g>
+    </svg>
+  </div>
+  <div class="band"><div class="wrap">
+    <div class="hero">
+      <div>
+        <h1>Nauč se Python stavěním her</h1>
+        <p>Každý svět tě naučí jednu schopnost, kterou potřebuješ k tvorbě vlastních her. Přečti si krátký tip, vyzkoušej příklad a pak pokoř výzvy v editoru kódu. Každá vyřešená výzva dá 100 mincí a po dokončení světa se otevře další.</p>
+        <p class="save" id="saveNote">Postup se ukládá v tomto prohlížeči.</p>
+      </div>
+      <div class="next" id="next"></div>
+    </div>
+    <div class="worlds" id="worlds"></div>
+  </div></div>
+</section>
+
+<section id="lessonView" hidden>
+  <div class="lhead"><div class="wrap">
+    <div style="flex:1">
+      <span class="chip" id="lChip">Svět 1</span>
+      <h1 id="lTitle" style="margin-top:8px">Start hry</h1>
+      <p id="lIntro"></p>
+    </div>
+    <button class="ghost" id="backMap" style="color:#fff;border-color:rgba(255,255,255,.6)">Zpět na mapu</button>
+  </div></div>
+  <div class="lesson">
+    <div class="col" id="lCol"></div>
+    <div class="ide" id="ideSlot"></div>
+  </div>
+</section>
+
+<section id="playView" hidden>
+  <div class="lhead"><div class="wrap">
+    <div style="flex:1">
+      <span class="chip">Volný režim</span>
+      <h1 style="margin-top:8px">Hřiště</h1>
+      <p>Žádné výzvy, žádná pravidla. Postav, co chceš. Tvůj kód tu zůstane, dokud ho nezměníš.</p>
+    </div>
+  </div></div>
+  <div class="lesson" style="grid-template-columns:minmax(0,1fr)">
+    <div class="ide" id="playSlot" style="position:static"></div>
+  </div>
+</section>
+
+<div hidden id="ideHome"><div id="ide" class="ide">
+  <div class="top">
+    <span class="file" id="fileName"><b>game.py</b></span>
+    <button class="ghost" id="resetBtn" title="Vrátit původní kód">Obnovit</button>
+    <button class="run" id="runBtn" disabled>Spustit</button>
+    <button class="chk" id="checkBtn" disabled>Zkontrolovat</button>
+  </div>
+  <div class="ed" id="ed">
+    <div class="gut" id="gut">1</div>
+    <pre id="hl" aria-hidden="true"></pre>
+    <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Editor kódu v Pythonu"></textarea>
+  </div>
+  <div class="msg" id="msg" role="status"></div>
+  <div class="con" id="con" aria-live="polite"><span class="sys">Načítám Python. Napoprvé to trvá pár sekund.</span></div>
+  <div class="small" style="border:0;background:none;padding:0;margin:0;color:var(--soft);font-weight:600;font-size:14px">Tip: Ctrl+Enter spustí kód. Tab přidá 4 mezery.</div>
+</div></div>
+</main>
+
+<footer class="band"><div class="wrap" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between"><span>Python Quest spouští skutečný Python (Pyodide) přímo v prohlížeči. Nic z toho, co napíšeš, se nikam neodesílá.</span><button class="ghost" id="resetAll">Začít znovu</button></div>
+<div id="confirmBox" class="msg bad" style="max-width:1240px;margin:12px auto 0" hidden>Smazat všechny mince, postup a uložený kód a začít od Světa 1? Nejde to vrátit.<br><button class="go" id="resetYes">Ano, začít znovu</button> <button class="small" id="resetNo">Zrušit</button></div></footer>
+
+<script type="text/plain" id="pysetup">
+import sys, io, json, random, builtins, traceback
+
+class _NeedInput(BaseException): pass
+class _TooMuch(BaseException): pass
+
+class _Out:
+    def __init__(self):
+        self.disp = []
+        self.prog = []
+        self.n = 0
+    def write(self, s, kind='o'):
+        s = str(s)
+        self.n += len(s)
+        if self.n > 30000:
+            raise _TooMuch()
+        self.disp.append((kind, s))
+        if kind == 'o':
+            self.prog.append(s)
+        return len(s)
+    def flush(self):
+        pass
+
+_LIMIT = 0
+
+def _run(src, inputs, fix, seed):
+    out = _Out()
+    cnt = [0]
+    def _tr(frame, ev, arg):
+        if frame.f_code.co_filename != 'game.py':
+            return None
+        def _ln(fr, e, a):
+            if e == 'line':
+                cnt[0] += 1
+                if cnt[0] > _LIMIT:
+                    raise _TooMuch()
+            return _ln
+        return _ln
+    q = list(inputs)
+    asked = [0]
+    def _input(prompt=''):
+        out.write(str(prompt), 'p')
+        asked[0] += 1
+        if not q:
+            raise _NeedInput()
+        v = str(q.pop(0))
+        out.write(v + '\n', 'e')
+        return v
+    g = {'__name__': '__main__'}
+    old_in = builtins.input
+    old_rand = random.randint
+    old_out = sys.stdout
+    builtins.input = _input
+    random.seed(seed)
+    if isinstance(fix, int) and not isinstance(fix, bool):
+        random.randint = lambda a, b: fix
+    sys.stdout = out
+    if _LIMIT:
+        sys.settrace(_tr)
+    status, err = 'ok', None
+    try:
+        exec(compile(src, 'game.py', 'exec'), g)
+    except _NeedInput:
+        status = 'input'
+    except _TooMuch:
+        status = 'toomuch'
+    except SyntaxError as e:
+        status = 'error'
+        err = {'type': type(e).__name__, 'msg': str(e.msg), 'line': e.lineno}
+    except BaseException as e:
+        tb = traceback.extract_tb(e.__traceback__)
+        line = None
+        for f in tb:
+            if f.filename == 'game.py':
+                line = f.lineno
+        status = 'error'
+        err = {'type': type(e).__name__, 'msg': str(e), 'line': line}
+    finally:
+        sys.settrace(None)
+        sys.stdout = old_out
+        builtins.input = old_in
+        random.randint = old_rand
+    vs = {}
+    for k, v in g.items():
+        if k.startswith('_') or callable(v):
+            continue
+        if isinstance(v, (int, float, str, bool)) or (isinstance(v, list) and all(isinstance(x, (int, float, str, bool)) for x in v)):
+            vs[k] = v
+    return json.dumps({'status': status, 'disp': out.disp, 'po': ''.join(out.prog), 'err': err, 'vars': vs, 'left': len(q)})
+</script>
+
+<script>
+/*LESSONS*/
+const LESSONS = [
+{id:1, name:"Start hry", topic:"print()", intro:"Každá hra začíná tím, že se něco objeví na obrazovce. Tvoje první schopnost: print() vypíše text na obrazovku.",
+ cards:[
+  {h:"Tvůj první řádek kódu", p:"<code>print()</code> vypíše cokoliv, co dáš do závorek. Text musí být v uvozovkách, aby Python věděl, že je to text a ne kód.", ex:'print("Ahoj, hráči 1!")'},
+  {h:"Kód běží shora dolů", p:"Python čte program řádek po řádku, jako když hráč běží levelem zleva doprava.", ex:'print("Level 1")\nprint("Připravit...")\nprint("START!")'},
+  {h:"Python je kalkulačka", p:"Čísla nepotřebují uvozovky. Používej <code>+</code> <code>-</code> <code>*</code> (krát) a <code>/</code> (děleno).", ex:'print(5 + 3)\nprint(100 * 7)\nprint("5 + 3")   # v uvozovkách je to jen text!'},
+  {h:"Trik stavitele levelů", p:"Když text vynásobíš číslem, zopakuje se. Skvělé na kreslení plošin.", ex:'print("=" * 20)\nprint("#" * 5 + "   " + "#" * 5)'}
+ ],
+ ch:[
+  {id:"1a", t:"Úvodní obrazovka", task:"Ať hra vypíše na obrazovku <code>START HRY</code>.", start:"# Sem napiš svůj kód\n",
+   hints:["Použij print() a text dej do uvozovek.","Na velkých písmenech záleží. START HRY není to samé jako start hry."], sol:'print("START HRY")',
+   tests:[{ok:r=>L(r).includes("START HRY")||"Vypiš přesně START HRY (velkými písmeny, nic dalšího na řádku)."}]},
+  {id:"1b", t:"Nakresli level", task:"Použij aspoň 3 řádky s print() a nakresli z textu malý level. Bloky dělej z <code>#</code>. Můžeš přidat hráče, bodáky <code>^</code> nebo blok <code>?</code>.", start:'print("        ?        ")\n',
+   hints:["Každý print() udělá jeden nový řádek levelu.","Poslední řádek může být podlaha: print(\"#################\")"], sol:'print("        ?        ")\nprint("      #####      ")\nprint("  o        ^^     ")\nprint("#################")',
+   tests:[{ok:r=>L(r).length>=3||"Level potřebuje aspoň 3 řádky."}, {ok:r=>r.po.includes("#")||"Přidej do levelu nějaké bloky #."}]},
+  {id:"1c", t:"Počítání skóre", task:"Každá mince má hodnotu 50 bodů a ty jsi sebral 12 mincí. Ať Python vypíše skóre. Nepočítej to sám, nech to na Pythonu.", start:"# Na násobení použij *\n",
+   need:[[/\*/,"Použij * na vynásobení čísel."]], bad:[[/600/,"Žádné podvádění! Nepiš výsledek. Ať Python spočítá 12 krát 50."]],
+   hints:["Čísla dej do print() bez uvozovek.","print(12 * 50)"], sol:"print(12 * 50)",
+   tests:[{ok:r=>num(r,600)||"Python má vypsat skóre za 12 mincí po 50 bodech."}]},
+  {id:"1d", t:"Mega plošina", task:"Vypiš jednu plošinu z přesně 40 znaků <code>=</code>. Použij trik stavitele levelů, nepiš je všechny.", start:"",
+   bad:[[/={6,}/,"Moc psaní! Použij trik: \"=\" * 40"]], hints:["Text krát číslo text zopakuje.",'print("=" * 40)'], sol:'print("=" * 40)',
+   tests:[{ok:r=>L(r).includes("=".repeat(40))||"Plošina má mít přesně 40 znaků = na jednom řádku."}]}
+ ]},
+{id:2, name:"Power-upy", topic:"proměnné", intro:"Hry si pamatují věci: životy, mince, skóre. Proměnné jsou krabičky se jménem, kam si je hra ukládá.",
+ cards:[
+  {h:"Krabička se štítkem", p:"<code>lives = 3</code> vytvoří krabičku jménem <code>lives</code> (životy) a dá do ní 3. Pak už stačí použít jméno. Jména proměnných se píšou bez diakritiky a bez mezer, programátoři je většinou píšou anglicky.", ex:'lives = 3\ncoins = 0\nprint(lives)\nprint(coins)'},
+  {h:"Změň obsah krabičky", p:"Sebral jsi minci? Vezmi starou hodnotu a přičti k ní. <code>+=</code> je zkratka pro totéž. <code>-=</code> odečítá.", ex:'coins = 0\ncoins = coins + 1\ncoins += 1\nprint(coins)\n\nlives = 3\nlives -= 1\nprint(lives)'},
+  {h:"Text v krabičce", p:"Proměnná může obsahovat i text (říká se mu string). Jméno nesmí mít mezery, proto použij podtržítko: <code>player_name</code>.", ex:'player_name = "Pixel"\nprint(player_name)'},
+  {h:"f-stringy: text a proměnné dohromady", p:"Před uvozovky dej <code>f</code> a proměnné dej do složených závorek <code>{ }</code>. Ideální pro herní HUD, tedy ukazatel životů a mincí.", ex:'lives = 3\ncoins = 25\nprint(f"Životy: {lives}  Mince: {coins}")'}
+ ],
+ ch:[
+  {id:"2a", t:"Startovní statistiky", task:"Vytvoř tři proměnné: <code>lives</code> s hodnotou 3, <code>coins</code> s hodnotou 0 a <code>level_name</code> s jakýmkoliv názvem tvého levelu (text). Vypiš je.", start:"# lives, coins a level_name\n",
+   hints:["Text potřebuje uvozovky, čísla ne.",'level_name = "Lávový hrad"'], sol:'lives = 3\ncoins = 0\nlevel_name = "Lávový hrad"\nprint(lives, coins, level_name)',
+   tests:[{ok:r=>r.vars.lives===3||"lives má být číslo 3 (bez uvozovek)."}, {ok:r=>r.vars.coins===0||"coins má být číslo 0."}, {ok:r=>(typeof r.vars.level_name==="string"&&r.vars.level_name.trim().length>0)||"level_name má obsahovat nějaký text v uvozovkách."}]},
+  {id:"2b", t:"Sběrač mincí", task:"<code>coins</code> začíná na 0. Hráč trefí 3 bloky s mincemi a každý dá 10 mincí. Použij třikrát <code>+=</code> a pak vypiš coins.", start:"coins = 0\n",
+   need:[[/\+=/,"Na přičtení mincí použij +=."]], bad:[[/coins\s*=\s*30/,"Žádné zkratky! Přičti třikrát 10 pomocí +="]],
+   hints:["coins += 10 přidá do krabičky 10.","Napiš coins += 10 na tři řádky a pak print(coins)."], sol:"coins = 0\ncoins += 10\ncoins += 10\ncoins += 10\nprint(coins)",
+   tests:[{ok:r=>r.vars.coins===30||"Po 3 blocích po 10 má být coins 30."}, {ok:r=>num(r,30)||"Nezapomeň na print(coins)."}]},
+  {id:"2c", t:"Postav HUD", task:"Pomocí f-stringu vypiš přesně:<br><code>Svět 2 | Životy: 3 | Mince: 42</code><br>Použij proměnné, čísla nepiš ručně.", start:"lives = 3\ncoins = 42\nworld = 2\n# sem vypiš HUD\n",
+   need:[[/f["']/,"Použij f-string: print(f\"...\")"],[/\{\s*world\s*\}/,"Dej {world} do f-stringu."],[/\{\s*lives\s*\}/,"Dej {lives} do f-stringu."],[/\{\s*coins\s*\}/,"Dej {coins} do f-stringu."]],
+   hints:["Začni takhle: print(f\"Svět {world} ...\")","Znak | je obyčejný znak, prostě ho napiš."], sol:'lives = 3\ncoins = 42\nworld = 2\nprint(f"Svět {world} | Životy: {lives} | Mince: {coins}")',
+   tests:[{ok:r=>L(r).includes("Svět 2 | Životy: 3 | Mince: 42")||"Skoro! Zkontroluj mezery, háčky a velká písmena: Svět 2 | Životy: 3 | Mince: 42"}]},
+  {id:"2d", t:"Au, bodáky!", task:"<code>lives</code> začíná na 3. Hráč se dvakrát dotkne bodáků. Pokaždé uber 1 život pomocí <code>-=</code> a pak f-stringem vypiš <code>Zbývající životy: 1</code>.", start:"lives = 3\n",
+   need:[[/-=/,"Na ubrání života použij -=."]], bad:[[/lives\s*=\s*1\b/,"Žádné zkratky! Uber životy pomocí -= 1"]],
+   hints:["lives -= 1 ubere jeden život.",'print(f"Zbývající životy: {lives}")'], sol:'lives = 3\nlives -= 1\nlives -= 1\nprint(f"Zbývající životy: {lives}")',
+   tests:[{ok:r=>r.vars.lives===1||"Po dvou zásazích má být lives 1."}, {ok:r=>L(r).includes("Zbývající životy: 1")||"Vypiš přesně: Zbývající životy: 1"}]}
+ ]},
+{id:3, name:"Hráč 2", topic:"input()", intro:"Hra není zábava, když hráč nemůže nic dělat. input() nechá hráče psát a tvůj program na to reaguje.",
+ cards:[
+  {h:"Zeptej se hráče", p:"<code>input()</code> ukáže otázku a čeká, až hráč něco napíše. Co napíše, uloží se do proměnné. Spusť to a piš do konzole.", ex:'name = input("Jak se jmenuješ? ")\nprint(f"Vítej, {name}!")'},
+  {h:"Pozor: input je vždycky text", p:"I když hráč napíše 5, Python dostane text \"5\". Sčítání textu ho jen slepí dohromady.", ex:'a = input("Napiš číslo: ")\nprint(a + a)   # slepí text: 55'},
+  {h:"int() udělá z textu číslo", p:"Obal input do <code>int()</code> a můžeš s ním počítat.", ex:'a = int(input("Napiš číslo: "))\nprint(a + a)   # opravdová matika: 10'}
+ ],
+ ch:[
+  {id:"3a", t:"Pojmenuj hrdinu", task:"Zeptej se hráče na jméno hrdiny a vypiš <code>Vítej v levelu, JMÉNO!</code> s jeho jménem.", start:"",
+   hints:['hero = input("Jméno hrdiny? ")','print(f"Vítej v levelu, {hero}!")'], sol:'hero = input("Jméno hrdiny? ")\nprint(f"Vítej v levelu, {hero}!")',
+   tests:[{in:["Luna"],ok:r=>L(r).includes("Vítej v levelu, Luna!")||"Když hráč napíše Luna, vypiš: Vítej v levelu, Luna!"},{in:["Rex"],ok:r=>L(r).includes("Vítej v levelu, Rex!")||"Když hráč napíše Rex, vypiš: Vítej v levelu, Rex!"}]},
+  {id:"3b", t:"Zdvojovač mincí", task:"Power-up zdvojnásobí tvoje mince! Zeptej se, kolik má hráč mincí, a vypiš dvojnásobek.", start:"",
+   need:[[/int\s*\(/,"Použij int(), aby Python mohl s číslem počítat."]],
+   hints:["coins = int(input(\"Kolik máš mincí? \"))","print(coins * 2)"], sol:'coins = int(input("Kolik máš mincí? "))\nprint(coins * 2)',
+   tests:[{in:["7"],ok:r=>num(r,14)||(r.po.includes("77")?"Python slepil \"7\" a \"7\" dohromady. Použij int(), aby z toho bylo číslo.":"Když hráč napíše 7, program má vypsat 14.")},{in:["50"],ok:r=>num(r,100)||"Když hráč napíše 50, program má vypsat 100."}]},
+  {id:"3c", t:"Plošina na míru", task:"Zeptej se hráče, jak široká má plošina být. Vypiš plošinu z tolika znaků <code>#</code>.", start:"",
+   hints:["width = int(input(\"Šířka? \"))","Vzpomeň si na trik ze Světa 1: \"#\" * width"], sol:'width = int(input("Šířka? "))\nprint("#" * width)',
+   tests:[{in:["5"],ok:r=>L(r).includes("#####")||"Pro 5 má být plošina #####"},{in:["12"],ok:r=>L(r).includes("#".repeat(12))||"Pro 12 má mít plošina 12 znaků #."}]},
+  {id:"3d", t:"Speedrun stopky", task:"Zeptej se na minuty, potom na sekundy. Vypiš celkový čas v sekundách. Příklad: 2 minuty a 30 sekund je 150.", start:"",
+   hints:["Potřebuješ dva řádky s input(), oba s int().","Minuta má 60 sekund: minutes * 60 + seconds"], sol:'minutes = int(input("Minuty? "))\nseconds = int(input("Sekundy? "))\nprint(minutes * 60 + seconds)',
+   tests:[{in:["2","30"],ok:r=>num(r,150)||"Pro 2 minuty a 30 sekund vypiš 150."},{in:["0","45"],ok:r=>num(r,45)||"Pro 0 minut a 45 sekund vypiš 45."},{in:["1","5"],ok:r=>num(r,65)||"Pro 1 minutu a 5 sekund vypiš 65."}]}
+ ]},
+{id:4, name:"Herní logika", topic:"if / elif / else", intro:"Trefil jsi minci? Body. Spadl jsi do lávy? Přijdeš o život. if nechá hru rozhodovat.",
+ cards:[
+  {h:"if: jen když to platí", p:"Kód pod <code>if</code> se spustí jen tehdy, když podmínka platí. Nezapomeň na dvojtečku <code>:</code> a 4 mezery před řádky uvnitř.", ex:'coins = 120\nif coins >= 100:\n    print("1-UP!")\nprint("Tenhle řádek se spustí vždycky")'},
+  {h:"Porovnávání", p:"<code>==</code> rovná se (dvě rovnítka!), <code>!=</code> nerovná se, <code>&gt;</code> větší, <code>&lt;</code> menší, <code>&gt;=</code> větší nebo rovno, <code>&lt;=</code> menší nebo rovno.", ex:'print(5 > 3)\nprint(2 == 3)\nprint("skok" == "skok")'},
+  {h:"else: jinak", p:"<code>else</code> se spustí, když if neplatil. Vždycky proběhne právě jedna z cest.", ex:'height = 2\nif height > 3:\n    print("Přeskočil jsi bodáky!")\nelse:\n    print("Konec hry")'},
+  {h:"elif: víc cest", p:"<code>elif</code> znamená „jinak když“. Python kontroluje odshora a spustí jen první cestu, která platí. Podmínky spojíš pomocí <code>and</code> (a zároveň) a <code>or</code> (nebo).", ex:'score = 750\nif score >= 1000:\n    print("Tři hvězdy")\nelif score >= 500:\n    print("Dvě hvězdy")\nelse:\n    print("Jedna hvězda")'}
+ ],
+ ch:[
+  {id:"4a", t:"Život navíc", task:"Zeptej se, kolik má hráč mincí. Pokud 100 nebo víc, vypiš <code>1-UP!</code>, jinak vypiš <code>Sbírej dál</code>.", start:"",
+   hints:["coins = int(input(\"Mince? \")) a pak if coins >= 100:","Pod if dej print(\"1-UP!\") se 4 mezerami, potom else:"], sol:'coins = int(input("Mince? "))\nif coins >= 100:\n    print("1-UP!")\nelse:\n    print("Sbírej dál")',
+   tests:[{in:["150"],ok:r=>one(r,"1-UP!",["Sbírej dál"])||"150 mincí má vypsat 1-UP!"},{in:["100"],ok:r=>one(r,"1-UP!",["Sbírej dál"])||"Přesně 100 mincí má taky vypsat 1-UP! (použij >=)"},{in:["99"],ok:r=>one(r,"Sbírej dál",["1-UP!"])||"99 mincí má vypsat Sbírej dál"}]},
+  {id:"4b", t:"Tajné dveře", task:"Dveře se otevřou jen s heslem <code>skok</code>. Zeptej se na heslo. Když je správně, vypiš <code>Dveře se otevírají!</code>, jinak <code>Špatné heslo</code>.", start:"",
+   hints:["Text porovnáš pomocí == a uvozovek: if password == \"skok\":","Na velkých písmenech záleží. SKOK je jiné heslo."], sol:'password = input("Heslo? ")\nif password == "skok":\n    print("Dveře se otevírají!")\nelse:\n    print("Špatné heslo")',
+   tests:[{in:["skok"],ok:r=>one(r,"Dveře se otevírají!",["Špatné heslo"])||"S heslem skok se dveře mají otevřít."},{in:["beh"],ok:r=>one(r,"Špatné heslo",["Dveře se otevírají!"])||"S heslem beh má vypsat Špatné heslo"},{in:["SKOK"],ok:r=>one(r,"Špatné heslo",["Dveře se otevírají!"])||"SKOK velkými písmeny je špatné heslo."}]},
+  {id:"4c", t:"Medaile", task:"Zeptej se na skóre. 1000 a víc: <code>Zlato</code>. 500 a víc: <code>Stříbro</code>. 1 a víc: <code>Bronz</code>. 0: <code>Bez medaile</code>.", start:"",
+   need:[[/elif/,"Na prostřední medaile použij elif."]],
+   hints:["Začni od největšího: if score >= 1000:","Pak elif score >= 500:, elif score >= 1:, else:"], sol:'score = int(input("Skóre? "))\nif score >= 1000:\n    print("Zlato")\nelif score >= 500:\n    print("Stříbro")\nelif score >= 1:\n    print("Bronz")\nelse:\n    print("Bez medaile")',
+   tests:[["1500","Zlato"],["1000","Zlato"],["700","Stříbro"],["500","Stříbro"],["499","Bronz"],["1","Bronz"],["0","Bez medaile"]].map(([i,m])=>({in:[i],ok:r=>one(r,m,["Zlato","Stříbro","Bronz","Bez medaile"].filter(x=>x!==m))||`Skóre ${i} má vypsat jen ${m}`}))},
+  {id:"4d", t:"Souboj s bossem", task:"Zeptej se na zdraví (číslo), potom se zeptej <code>Máš meč?</code> (ano nebo ne).<br>Zdraví nad 50 a meč: <code>Porazil jsi bosse!</code><br>Zdraví nad 50, bez meče: <code>Nejdřív najdi meč!</code><br>Jinak: <code>Nejdřív se uzdrav!</code>", start:"",
+   need:[[/\band\b/,"Použij and, abys zkontroloval obě věci najednou."]],
+   hints:['if health > 50 and sword == "ano":','Pak elif health > 50: a nakonec else:'], sol:'health = int(input("Zdraví? "))\nsword = input("Máš meč? ")\nif health > 50 and sword == "ano":\n    print("Porazil jsi bosse!")\nelif health > 50:\n    print("Nejdřív najdi meč!")\nelse:\n    print("Nejdřív se uzdrav!")',
+   tests:[[["80","ano"],"Porazil jsi bosse!"],[["80","ne"],"Nejdřív najdi meč!"],[["30","ano"],"Nejdřív se uzdrav!"],[["51","ano"],"Porazil jsi bosse!"],[["50","ano"],"Nejdřív se uzdrav!"]].map(([i,m])=>({in:i,ok:r=>one(r,m,["Porazil jsi bosse!","Nejdřív najdi meč!","Nejdřív se uzdrav!"].filter(x=>x!==m))||`Zdraví ${i[0]} a meč "${i[1]}" má vypsat jen: ${m}`}))}
+ ]},
+{id:5, name:"Stavitel levelů", topic:"cykly", intro:"Nikdo nepokládá 1000 bloků ručně. Cykly opakují kód za tebe, takže pár řádky postavíš obří level.",
+ cards:[
+  {h:"for: opakuj několikrát", p:"<code>for i in range(5):</code> spustí kód uvnitř 5krát. <code>i</code> počítá 0, 1, 2, 3, 4.", ex:'for i in range(5):\n    print("Skok!", i)'},
+  {h:"Vyber, kde začít a skončit", p:"<code>range(1, 4)</code> dá 1, 2, 3 (zastaví se před 4). Třetí číslo je krok: <code>range(10, 0, -2)</code> počítá dolů.", ex:'for i in range(1, 4):\n    print(f"Level {i}")\nfor i in range(10, 0, -2):\n    print(i)'},
+  {h:"Stavění pomocí cyklů", p:"Použij <code>i</code>, aby byl každý řádek jiný. Takhle nakreslíš schody jako v Geometry Dash.", ex:'for i in range(1, 6):\n    print("#" * i)'},
+  {h:"while: opakuj, dokud se něco nezmění", p:"<code>while</code> běží, dokud podmínka platí. Uvnitř se musí něco měnit, jinak cyklus běží donekonečna (editor ho po pár sekundách zastaví).", ex:'lives = 3\nwhile lives > 0:\n    print(f"Životy: {lives}")\n    lives -= 1\nprint("Došly životy")'}
+ ],
+ ch:[
+  {id:"5a", t:"Odpočet", task:"Pomocí cyklu vypiš <code>3</code>, <code>2</code>, <code>1</code>, každé na samostatný řádek, a pak <code>START!</code>", start:"",
+   need:[[/\b(for|while)\b/,"Na čísla použij cyklus."]],
+   hints:["range(3, 0, -1) počítá 3, 2, 1","START! vypiš až po cyklu, bez mezer na začátku řádku."], sol:'for i in range(3, 0, -1):\n    print(i)\nprint("START!")',
+   tests:[{ok:r=>L(r).join(",")==="3,2,1,START!"||"Na obrazovce má být přesně 3, 2, 1, START! (každé na svém řádku)."}]},
+  {id:"5b", t:"Schody", task:"Zeptej se hráče, jak vysoké mají schody být. Vypiš schody: 1 blok v prvním řádku, 2 v dalším a tak dál.", start:"",
+   need:[[/\b(for|while)\b/,"Použij cyklus."]],
+   hints:["height = int(input(\"Výška? \"))","for i in range(1, height + 1): a pak print(\"#\" * i)"], sol:'height = int(input("Výška? "))\nfor i in range(1, height + 1):\n    print("#" * i)',
+   tests:[{in:["3"],ok:r=>L(r).join(",")==="#,##,###"||"Výška 3 má vypsat #, ##, ### (každé na svém řádku)."},{in:["5"],ok:r=>L(r).join(",")==="#,##,###,####,#####"||"Výška 5 má vypsat 5 řádků, od # do #####."}]},
+  {id:"5c", t:"Bloky s mincemi", task:"V řadě je 10 bloků. Blok 1 dá 1 minci, blok 2 dá 2 mince a tak dál až po blok 10. Pomocí cyklu je všechny přičti do <code>coins</code> a pak ho vypiš.", start:"coins = 0\n",
+   need:[[/\b(for|while)\b/,"Na přičítání mincí použij cyklus."]], bad:[[/55/,"Žádné podvádění! Ať je sečte cyklus."]],
+   hints:["for block in range(1, 11): projde bloky 1 až 10","Uvnitř cyklu: coins += block"], sol:'coins = 0\nfor block in range(1, 11):\n    coins += block\nprint(coins)',
+   tests:[{ok:r=>r.vars.coins===55||"coins ještě nesedí. Každý blok i přidá i mincí."},{ok:r=>num(r,55)||"Na konci vypiš coins (až po cyklu, bez mezer na začátku řádku)."}]},
+  {id:"5d", t:"Poslední život", task:"Začni s <code>lives = 5</code>. Pomocí cyklu while vypiš <code>Životy: 5</code>, <code>Životy: 4</code> ... až <code>Životy: 1</code> a potom vypiš <code>Konec hry</code>.", start:"lives = 5\n",
+   need:[[/\bwhile\b/,"Použij cyklus while."]],
+   hints:["while lives > 0:","Uvnitř: print(f\"Životy: {lives}\") a lives -= 1"], sol:'lives = 5\nwhile lives > 0:\n    print(f"Životy: {lives}")\n    lives -= 1\nprint("Konec hry")',
+   tests:[{ok:r=>L(r).join("|")==="Životy: 5|Životy: 4|Životy: 3|Životy: 2|Životy: 1|Konec hry"||"Na obrazovce má být Životy: 5 až Životy: 1 a potom Konec hry."}]}
+ ]},
+{id:6, name:"Hrad bosse", topic:"opravdová hra", intro:"Čas použít všechny schopnosti najednou. Postav opravdovou hru, kterou si může zahrát kamarád: hádej tajné číslo.",
+ cards:[
+  {h:"Náhodná čísla", p:"Hry potřebují překvapení. <code>import random</code> načte nástroje pro náhodu a <code>random.randint(1, 20)</code> vybere číslo od 1 do 20. Spusť to několikrát.", ex:'import random\nroll = random.randint(1, 6)\nprint(f"Hodil jsi {roll}")'},
+  {h:"Herní smyčka", p:"Většina her je jeden velký cyklus: zeptej se hráče, zareaguj a opakuj, dokud hra neskončí.", ex:'answer = input("Řekni kouzelné slovo: ")\nwhile answer != "prosím":\n    print("Ne, zkus to znovu")\n    answer = input("Řekni kouzelné slovo: ")\nprint("Správně!")'},
+  {h:"break: vyskoč z cyklu", p:"<code>break</code> okamžitě ukončí cyklus, třeba když hráč vyhraje.", ex:'for turn in range(1, 100):\n    print(f"Tah {turn}")\n    if turn == 3:\n        print("Vyhrál jsi!")\n        break'}
+ ],
+ ch:[
+  {id:"6a", t:"Hádej číslo", task:"Dokonči hru. Ptej se pořád dokola, dokud hráč neuhodne. Po špatném tipu vypiš <code>Moc vysoko!</code> nebo <code>Moc nízko!</code>. Když uhodne, vypiš <code>Vyhrál jsi!</code>. Pak zmáčkni Spustit a zahraj si to.", start:'import random\n\nsecret = random.randint(1, 20)\nprint("Myslím si číslo od 1 do 20...")\n\nguess = int(input("Tvůj tip: "))\n# Použij cyklus while: opakuj, dokud guess != secret\n# Uvnitř vypiš Moc vysoko! nebo Moc nízko! a zeptej se znovu\n\n',
+   need:[[/randint/,"Nech tam secret = random.randint(1, 20)."],[/\bwhile\b/,"Použij cyklus while."]],
+   hints:["while guess != secret: a uvnitř if / else.","Na konci cyklu se zeptej znovu: guess = int(input(\"Tvůj tip: \")). Po cyklu print(\"Vyhrál jsi!\")"],
+   sol:'import random\n\nsecret = random.randint(1, 20)\nprint("Myslím si číslo od 1 do 20...")\n\nguess = int(input("Tvůj tip: "))\nwhile guess != secret:\n    if guess > secret:\n        print("Moc vysoko!")\n    else:\n        print("Moc nízko!")\n    guess = int(input("Tvůj tip: "))\nprint("Vyhrál jsi!")',
+   tests:[{fix:7,in:["10","3","7"],ok:r=>order(r,["moc vysoko","moc nízko","vyhrál jsi"])||"Když je tajné číslo 7 a hráč tipne 10, 3, 7, hra má vypsat Moc vysoko!, Moc nízko!, Vyhrál jsi!"},{fix:12,in:["12"],ok:r=>(has(r,"vyhrál jsi")&&!has(r,"moc "))||"Správný první tip má rovnou vypsat Vyhrál jsi!"}]},
+  {id:"6b", t:"Těžký režim", task:"Dej hráči jen 5 pokusů a počítej je. Když vyhraje, vypiš <code>Vyhrál jsi! Počet pokusů: 3</code> (se skutečným počtem pokusů). Když je všech 5 tipů špatně, vypiš <code>Konec hry! Číslo bylo 7</code> (se skutečným tajným číslem).", start:'import random\n\nsecret = random.randint(1, 20)\ntries = 0\n\n',
+   need:[[/randint/,"Nech tam secret = random.randint(1, 20)."]],
+   hints:["while tries < 5: zeptej se na tip a přičti 1 k tries. Když je tip správně, použij break.","Po cyklu použij if guess == secret: a vyber, jestli vypíšeš výhru, nebo konec hry."],
+   sol:'import random\n\nsecret = random.randint(1, 20)\ntries = 0\nwon = False\nwhile tries < 5:\n    guess = int(input("Tvůj tip: "))\n    tries += 1\n    if guess == secret:\n        won = True\n        break\n    elif guess > secret:\n        print("Moc vysoko!")\n    else:\n        print("Moc nízko!")\nif won:\n    print(f"Vyhrál jsi! Počet pokusů: {tries}")\nelse:\n    print(f"Konec hry! Číslo bylo {secret}")',
+   tests:[{fix:7,in:["10","3","7"],ok:r=>has(r,"počet pokusů: 3")||"Tajné číslo 7 a tipy 10, 3, 7 mají skončit: Vyhrál jsi! Počet pokusů: 3"},{fix:4,in:["4"],ok:r=>has(r,"počet pokusů: 1")||"Správný první tip má vypsat: Vyhrál jsi! Počet pokusů: 1"},{fix:7,in:["1","2","3","4","5"],ok:r=>(has(r,"konec hry")&&num(r,7)&&!has(r,"vyhrál"))||"Po 5 špatných tipech vypiš: Konec hry! Číslo bylo 7"}]}
+ ]}
+];
+function L(r){return r.po.split("\n").map(s=>s.trim()).filter(Boolean)}
+function has(r,s){return r.po.toLowerCase().includes(s.toLowerCase())}
+function num(r,n){return new RegExp("(^|[^0-9.])"+n+"([^0-9]|$)").test(r.po)}
+function one(r,yes,nos){const l=L(r);return l.includes(yes)&&!nos.some(n=>l.includes(n))}
+function order(r,parts){const t=r.po.toLowerCase();let i=0;for(const p of parts){const j=t.indexOf(p,i);if(j<0)return false;i=j+p.length}return true}
+/*END*/
+</script>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ALL=LESSONS.flatMap(l=>l.ch);
+const KEY="pyquest.v1";
+
+/* ---------- state ---------- */
+let S={done:{},code:{},fails:{},hintN:{}};
+try{const t=localStorage.getItem(KEY);if(t)S=Object.assign(S,JSON.parse(t))}catch(e){}
+const hot=window.claude?.hot;
+let dbRef=null,dbBusy=false,dbAgain=false,dbTimer=0;
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  if(dbRef){clearTimeout(dbTimer);dbTimer=setTimeout(push,1500)}
+}
+async function push(){
+  if(dbBusy){dbAgain=true;return}
+  dbBusy=true;
+  try{await dbRef.set({json:JSON.stringify(S),at:Date.now()})}catch(e){}
+  dbBusy=false;
+  if(dbAgain){dbAgain=false;push()}
+}
+function merge(o){
+  if(!o)return;
+  for(const k in o.done||{})S.done[k]=true;
+  for(const k in o.code||{})if(!(k in S.code))S.code[k]=o.code[k];
+  for(const k in o.fails||{})S.fails[k]=Math.max(S.fails[k]||0,o.fails[k]);
+  for(const k in o.hintN||{})S.hintN[k]=Math.max(S.hintN[k]||0,o.hintN[k]);
+}
+hot?.snapshot?.(()=>S);
+
+const coins=()=>Object.keys(S.done).filter(k=>ALL.some(c=>c.id===k)).length*100;
+const RANKS=[[0,"Nováček"],[400,"Pokladač bloků"],[800,"Stavitel levelů"],[1200,"Kodér"],[1600,"Mistr logiky"],[2000,"Přemožitel bossů"],[2200,"Legenda Pythonu"]];
+const doneIn=l=>l.ch.filter(c=>S.done[c.id]).length;
+const isOpen=i=>i===0||doneIn(LESSONS[i-1])>=LESSONS[i-1].ch.length-1;
+function hud(){
+  const c=coins();$("coinN").textContent=c;
+  $("rank").textContent=RANKS.filter(r=>c>=r[0]).pop()[1];
+}
+
+/* ---------- map ---------- */
+const POS=[[110,330],[290,270],[470,312],[660,262],[860,300],[1100,345]];
+function drawMap(){
+  $("trail").setAttribute("d","M"+POS.map(p=>p.join(" ")).join(" L"));
+  $("nodes").innerHTML=LESSONS.map((l,i)=>{
+    const [x,y]=POS[i],open=isOpen(i),full=doneIn(l)===l.ch.length;
+    const fill=full?"#ffc61a":open?"#ffffff":"#9aa0bf",stroke=full?"#7a4b00":open?"#1f56e0":"#5d6390";
+    const first=open&&!full&&LESSONS.findIndex((m,j)=>isOpen(j)&&doneIn(m)<m.ch.length)===i;
+    return `<g class="node${open?"":" locked"}" data-i="${i}" tabindex="${open?0:-1}" role="button" aria-label="Svět ${l.id}: ${esc(l.name)}${open?"":" (zamčeno)"}">
+      <ellipse cx="${x}" cy="${y+30}" rx="40" ry="9" fill="#000" opacity=".18"/>
+      <g class="${first?"pulse":""}">
+        <circle class="ring" cx="${x}" cy="${y}" r="32" fill="${fill}" stroke="${stroke}" stroke-width="6"/>
+        ${open?`<text x="${x}" y="${y+11}" text-anchor="middle" font-size="32" fill="${stroke}">${full?"\u2605":l.id}</text>`:
+          `<rect x="${x-11}" y="${y-4}" width="22" height="17" rx="3" fill="#5d6390"/><path d="M${x-7} ${y-4} v-5 a7 7 0 0 1 14 0 v5" fill="none" stroke="#5d6390" stroke-width="4"/>`}
+      </g>
+      <rect x="${x-(l.name.length*6.5+16)}" y="${y+44}" width="${l.name.length*13+32}" height="30" rx="15" fill="rgba(10,14,40,.72)"/>
+      <text x="${x}" y="${y+65}" text-anchor="middle" font-size="18" fill="#fff">${esc(l.name)}</text>
+    </g>`}).join("");
+  const nx=LESSONS.findIndex((l,i)=>isOpen(i)&&doneIn(l)<l.ch.length);
+  const n=nx<0?null:LESSONS[nx];
+  $("next").innerHTML=n?`<span class="px" style="color:var(--soft)">Další: Svět ${n.id}</span><h3>${esc(n.name)}</h3>
+    <p style="margin:0 0 14px">${esc(n.intro)}</p><button class="go" data-go="${nx}">${doneIn(n)?"Pokračovat ve světě":"Začít svět"} ${n.id}</button>`:
+    `<span class="px" style="color:var(--soft)">Všechny světy dokončeny</span><h3>Pokořil jsi Python Quest!</h3><p style="margin:0 0 14px">Zamiř na Hřiště a postav si vlastní hru. Nové světy se dají kdykoliv přidat.</p><button class="go" id="goPlay2">Otevřít Hřiště</button>`;
+  $("worlds").innerHTML=LESSONS.map((l,i)=>{const d=doneIn(l),o=isOpen(i);
+    return `<button class="wcard" data-go="${i}" ${o?"":"disabled"}><b>Svět ${l.id}: ${esc(l.name)}</b><small>${esc(l.topic)} · ${d}/${l.ch.length} výzev${o?"":" · zamčeno"}</small><div class="bar"><i style="width:${d/l.ch.length*100}%"></i></div></button>`}).join("");
+}
+$("mapSvg").addEventListener("click",e=>{const g=e.target.closest(".node");if(g&&!g.classList.contains("locked"))location.hash="world-"+LESSONS[g.dataset.i].id});
+$("mapSvg").addEventListener("keydown",e=>{const g=e.target.closest(".node");if(g&&(e.key==="Enter"||e.key===" ")){e.preventDefault();g.dispatchEvent(new MouseEvent("click",{bubbles:true}))}});
+$("map").addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b&&!b.disabled)location.hash="world-"+LESSONS[b.dataset.go].id;if(e.target.id==="goPlay2")location.hash="playground"});
+
+/* ---------- lesson ---------- */
+let cur=null,active=null; // active: {kind:'ch'|'ex'|'play', ch, code}
+function openLesson(i){
+  cur=LESSONS[i];
+  $("lChip").textContent=`Svět ${cur.id} · ${cur.topic}`;
+  $("lTitle").textContent=cur.name;
+  $("lIntro").textContent=cur.intro;
+  $("lCol").innerHTML=`<h2>Průvodce power-upy</h2>`+cur.cards.map((c,k)=>`<div class="card"><h3>${c.h}</h3><p>${c.p}</p><div class="ex">${hl(c.ex)}</div><button class="try" data-ex="${k}">Vyzkoušej</button></div>`).join("")+
+   `<h2>Výzvy</h2><div id="chs"></div>`;
+  $("ideSlot").appendChild($("ide"));
+  renderChs();
+  const first=cur.ch.find(c=>!S.done[c.id])||cur.ch[0];
+  pick(first.id,false);
+}
+function renderChs(){
+  $("chs").innerHTML=cur.ch.map((c,k)=>{const n=S.hintN[c.id]||0,f=S.fails[c.id]||0;
+    return `<div class="ch${S.done[c.id]?" done":""}${active?.ch?.id===c.id?" on":""}" id="ch-${c.id}">
+    <button data-pick="${c.id}" aria-expanded="${active?.ch?.id===c.id}"><span class="badge">${S.done[c.id]?"\u2713":k+1}</span><b>${esc(c.t)}</b><span class="px" style="color:var(--soft)">100</span></button>
+    <div class="body"><p style="margin-top:0">${c.task}</p>
+      ${c.hints.slice(0,n).map(h=>`<div class="hint">${esc(h)}</div>`).join("")}
+      ${n<c.hints.length?`<button class="small" data-hint="${c.id}">Ukaž nápovědu</button>`:""}
+      ${f>=2||S.done[c.id]?`<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">Nakoukni do řešení</summary><div class="ex">${hl(c.sol)}</div><p class="small" style="border:0;background:none;padding:0;margin:0">Radši to napiš sám, než abys to kopíroval. Líp si to zapamatuješ.</p></details>`:""}
+    </div></div>`}).join("");
+}
+$("lCol").addEventListener("click",e=>{
+  const p=e.target.closest("[data-pick]"),h=e.target.closest("[data-hint]"),x=e.target.closest("[data-ex]");
+  if(p)pick(p.dataset.pick,true);
+  if(h){S.hintN[h.dataset.hint]=(S.hintN[h.dataset.hint]||0)+1;save();renderChs()}
+  if(x){const c=cur.cards[x.dataset.ex];setActive({kind:"ex",title:"example.py",code:c.ex});runCode()}
+});
+function pick(id,focus){
+  const c=ALL.find(c=>c.id===id);
+  setActive({kind:"ch",ch:c,title:`výzva: ${c.t}`,code:S.code[id]??c.start});
+  renderChs();
+  if(focus){const ta=$("code");ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)}
+}
+function setActive(a){
+  active=a;
+  $("fileName").innerHTML=`<b>game.py</b> · ${esc(a.title)}`;
+  $("checkBtn").hidden=a.kind!=="ch";
+  $("resetBtn").hidden=a.kind==="ex";
+  setCode(a.code);
+  msg("");
+  con([[ "sys", a.kind==="ch"?"Zmáčkni Spustit a vyzkoušej kód, pak Zkontrolovat a získej mince.":a.kind==="ex"?"Příklad je načtený. Uprav ho a zmáčkni Spustit znovu.":"Napiš cokoliv a zmáčkni Spustit." ]]);
+}
+
+/* ---------- editor ---------- */
+const KW=new Set("False None True and as assert break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield".split(" "));
+const BI=new Set("print input int str float len range list abs min max round sum sorted type bool random".split(" "));
+function hl(src){
+  let o="",last=0;const re=/(#.*)|("""[\s\S]*?(?:"""|$)|'''[\s\S]*?(?:'''|$)|[fF]?"(?:\\.|[^"\\\n])*"?|[fF]?'(?:\\.|[^'\\\n])*'?)|\b(\d+(?:\.\d+)?)\b|\b([A-Za-z_]\w*)\b/g;let m;
+  while((m=re.exec(src))){
+    o+=esc(src.slice(last,m.index));last=re.lastIndex;
+    if(m[1])o+=`<span class="c">${esc(m[1])}</span>`;
+    else if(m[2])o+=`<span class="s">${esc(m[2])}</span>`;
+    else if(m[3])o+=`<span class="n">${m[3]}</span>`;
+    else o+=KW.has(m[4])?`<span class="k">${m[4]}</span>`:BI.has(m[4])?`<span class="b">${m[4]}</span>`:m[4];
+  }
+  return o+esc(src.slice(last));
+}
+const ta=$("code");
+function paint(){
+  $("hl").innerHTML=hl(ta.value)+"\n ";
+  const n=ta.value.split("\n").length;$("gut").textContent=Array.from({length:n},(_,i)=>i+1).join("\n");
+  sync();
+}
+function sync(){$("hl").scrollTop=ta.scrollTop;$("hl").scrollLeft=ta.scrollLeft;$("gut").style.transform=`translateY(${-ta.scrollTop}px)`}
+function setCode(v){ta.value=v;paint()}
+ta.addEventListener("scroll",sync);
+ta.addEventListener("input",()=>{paint();if(active){active.code=ta.value;if(active.kind==="ch"){S.code[active.ch.id]=ta.value;save()}if(active.kind==="play"){S.code.play=ta.value;save()}}});
+function ins(t){ta.focus();if(!document.execCommand("insertText",false,t)){ta.setRangeText(t,ta.selectionStart,ta.selectionEnd,"end");ta.dispatchEvent(new Event("input"))}}
+ta.addEventListener("keydown",e=>{
+  const v=ta.value,s=ta.selectionStart,ls=v.lastIndexOf("\n",s-1)+1,before=v.slice(ls,s);
+  if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();runCode();return}
+  if(e.key==="Tab"&&!e.shiftKey&&ta.selectionStart===ta.selectionEnd){e.preventDefault();ins("    ");return}
+  if(e.key==="Tab"&&e.shiftKey){e.preventDefault();const sp=(v.slice(ls).match(/^ {1,4}/)||[""])[0].length;if(sp){ta.setSelectionRange(ls,ls+sp);ins("");ta.setSelectionRange(Math.max(ls,s-sp),Math.max(ls,s-sp))}return}
+  if(e.key==="Enter"){e.preventDefault();let ind=(before.match(/^ */)||[""])[0];if(/:\s*(#.*)?$/.test(before))ind+="    ";ins("\n"+ind);return}
+  if(e.key==="Backspace"&&s===ta.selectionEnd&&before.length&&/^ +$/.test(before)){e.preventDefault();const k=before.length%4||4;ta.setSelectionRange(s-k,s);ins("");return}
+});
+
+/* ---------- python runner (web worker) ---------- */
+const PYV="0.29.5",BASE=`https://cdn.jsdelivr.net/pyodide/v${PYV}/full/`;
+const WSRC=`importScripts("${BASE}pyodide.js");
+let py=null;
+loadPyodide({indexURL:"${BASE}"}).then(p=>{py=p;py.runPython(SETUP);postMessage({t:"ready"})}).catch(e=>postMessage({t:"fail",m:String(e)}));
+onmessage=e=>{const d=e.data;let r;try{py.globals.set("_a",py.toPy([d.code,d.inputs,d.fix,d.seed]));r=py.runPython("_run(*_a)")}catch(err){r=JSON.stringify({status:"error",disp:[],po:"",err:{type:"InternalError",msg:String(err),line:null},vars:{}})}postMessage({t:"done",id:d.id,r})};
+const SETUP=${JSON.stringify($("pysetup").textContent)};`;
+let W=null,ready=false,waiters=[],job=null,jid=0,chain=Promise.resolve();
+let MAIN=false;
+function onMsg(d){
+  if(d.t==="ready"){ready=true;$("runBtn").disabled=false;$("checkBtn").disabled=false;waiters.splice(0).forEach(f=>f());if(!busy)con([["sys","\nPython je připravený. Zmáčkni Spustit!"]],true)}
+  if(d.t==="fail"){if(!MAIN)return mainBoot();con([["err","Python se nepodařilo načíst. Zkontroluj připojení k internetu a načti stránku znovu.\n"+d.m]])}
+  if(d.t==="done"&&job&&job.id===d.id){clearTimeout(job.timer);const j=job;job=null;j.res(JSON.parse(d.r))}
+}
+function boot(){
+  ready=false;
+  if(MAIN)return;
+  try{W=new Worker(URL.createObjectURL(new Blob([WSRC],{type:"text/javascript"})))}catch(e){return mainBoot()}
+  W.onmessage=e=>onMsg(e.data);
+  W.onerror=e=>{e.preventDefault?.();if(!ready)mainBoot()};
+}
+/* Fallback: run Python on the page itself if a worker cannot start. Endless loops are then stopped by a line counter. */
+function mainBoot(){
+  if(MAIN)return;MAIN=true;try{W&&W.terminate()}catch(e){}
+  const sc=document.createElement("script");sc.src=BASE+"pyodide.js";
+  sc.onerror=()=>onMsg({t:"fail",m:"pyodide.js did not load"});
+  sc.onload=()=>loadPyodide({indexURL:BASE}).then(py=>{
+    py.runPython($("pysetup").textContent);py.runPython("_LIMIT = 3000000");
+    W={terminate(){},postMessage(d){setTimeout(()=>{let r;try{py.globals.set("_a",py.toPy([d.code,d.inputs,d.fix,d.seed]));r=py.runPython("_run(*_a)")}catch(err){r=JSON.stringify({status:"error",disp:[],po:"",err:{type:"InternalError",msg:String(err),line:null},vars:{}})}onMsg({t:"done",id:d.id,r})},0)}};
+    onMsg({t:"ready"});
+  }).catch(e=>onMsg({t:"fail",m:String(e)}));
+  document.head.appendChild(sc);
+}
+function exec(code,inputs,fix,seed){
+  const p=chain.then(()=>new Promise(res=>{
+    const go=()=>{const id=++jid;job={id,res,timer:MAIN?0:setTimeout(()=>{W.terminate();job=null;boot();res({status:"timeout",disp:[],po:"",vars:{}})},5000)};W.postMessage({id,code,inputs,fix:fix??null,seed})};
+    ready?go():waiters.push(go);
+  }));
+  chain=p.catch(()=>{});return p;
+}
+boot();
+
+/* ---------- console ---------- */
+let busy=false;
+function con(parts,append){
+  const c=$("con");if(!append)c.textContent="";
+  for(const [k,t] of parts){const s=document.createElement("span");s.className=k;s.textContent=t;c.appendChild(s)}
+  c.scrollTop=c.scrollHeight;
+}
+function msg(html,kind){const m=$("msg");m.className="msg"+(html?" show "+kind:"");m.innerHTML=html}
+function friendly(err){
+  const ln=err.line?` na řádku ${err.line}`:"",m=err.msg||"";
+  const T={
+    SyntaxError:`Python nerozumí tvému kódu${ln}. Hledej chybějící uvozovku " , závorku ( ) nebo dvojtečku : na konci řádku s if / for / while.`,
+    IndentationError:`Mezery na začátku řádku ${err.line||"?"} nesedí. Řádky uvnitř if / for / while potřebují 4 mezery, ostatní řádky žádné.`,
+    NameError:`Python nezná ${(m.match(/'(.+?)'/)||[,"toto jméno"])[1]}${ln}. Je to správně napsané? Nezapomněl jsi na uvozovky kolem textu? Vytvořil jsi proměnnou dřív, než ji použiješ?`,
+    TypeError:/str|concatenate/.test(m)?`Smíchal jsi text a čísla${ln}. Použij int(), aby z textu bylo číslo, nebo f-string, abys číslo vložil do textu.`:`Něco má špatný typ${ln}.`,
+    ValueError:/int\(\)/.test(m)?`int() dostal něco, co není celé číslo${ln}.`:`Hodnota nesedí${ln}.`,
+    ZeroDivisionError:`Pokusil ses dělit nulou${ln}. To neumí ani Python.`,
+    AttributeError:`Tohle neexistuje${ln}. Zkontroluj, co píšeš za tečkou.`
+  };
+  return (T[err.type]||(err.type==="TabError"?T.IndentationError:`Chyba${ln}.`))+`\n(${err.type}: ${m})`;
+}
+function show(r,more,pre){
+  const parts=(pre||[]).concat(r.disp.map(([k,t])=>[k==="e"?"echo":"",t]));
+  if(r.status==="error")parts.push(["err",(r.po&&!r.po.endsWith("\n")?"\n":"")+friendly(r.err)]);
+  if(r.status==="timeout")parts.push(["err","\nProgram běžel moc dlouho, a tak byl zastaven. Není tam cyklus, který nikdy neskončí? Zkontroluj, že se uvnitř cyklu while něco mění."]);
+  if(r.status==="toomuch")parts.push(["err","\nProgram vypsal strašně moc textu nebo běžel moc dlouho, a tak byl zastaven. Není tam cyklus, který nikdy neskončí?"]);
+  if(more)parts.push(...more);
+  con(parts);
+}
+/* Run: interactive. When the program asks for input it pauses, the player types, and it continues. */
+let runSeed=1;
+async function runCode(){
+  if(!ready||busy)return;
+  msg("");
+  runSeed=Math.floor(Math.random()*1e9);
+  await step([]);
+}
+async function step(inputs){
+  busy=true;setBusy(true);
+  const r=await exec(ta.value,inputs,null,runSeed);
+  busy=false;setBusy(false);
+  if(r.status==="input"){
+    show(r);
+    const f=document.createElement("input");f.id="conIn";f.setAttribute("aria-label","Napiš odpověď a zmáčkni Enter");f.autocomplete="off";
+    $("con").appendChild(f);f.focus();
+    f.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();step([...inputs,f.value])}});
+    return;
+  }
+  show(r,r.status==="ok"?[["sys",(r.po||r.disp.length?"\n":"")+"Program skončil."]]:[]);
+}
+function setBusy(b){$("runBtn").disabled=b;$("checkBtn").disabled=b}
+$("runBtn").addEventListener("click",runCode);
+$("resetBtn").addEventListener("click",()=>{
+  if(!active)return;
+  const v=active.kind==="ch"?active.ch.start:"";
+  if(ta.value===v)return;
+  active.prev=ta.value;setCode(v);ta.dispatchEvent(new Event("input"));
+  msg(`Kód obnoven. <button class="small" id="undoReset">Vrátit zpět</button>`,"good");
+});
+$("msg").addEventListener("click",e=>{
+  if(e.target.id==="undoReset"&&active?.prev!=null){setCode(active.prev);ta.dispatchEvent(new Event("input"));msg("")}
+  const n=e.target.closest("[data-nextch]");if(n)pick(n.dataset.nextch,true);
+  if(e.target.id==="toMap")location.hash="map";
+});
+
+/* Check */
+const strip=c=>c.replace(/#.*$/gm,"");
+async function check(){
+  if(!ready||busy||active?.kind!=="ch")return;
+  const c=active.ch,src=strip(ta.value);
+  const fail=(text,r,inputs)=>{
+    S.fails[c.id]=(S.fails[c.id]||0)+1;save();
+    if(r)show(r,[],inputs&&inputs.length?[["sys",`Test: hráč napsal ${inputs.map(x=>JSON.stringify(x)).join(", ")}\n\n`]]:[]);
+    msg(esc(text)+(S.fails[c.id]===2?" <br>Nevíš si rady? Ve výzvě teď můžeš nakouknout do řešení.":""),"bad");
+    renderChs();
+  };
+  if(!src.trim())return fail("Nejdřív napiš nějaký kód!");
+  for(const [re,t] of c.need||[])if(!re.test(src))return fail(t);
+  for(const [re,t] of c.bad||[])if(re.test(src))return fail(t);
+  busy=true;setBusy(true);con([["sys","Kontroluju..."]]);
+  let last=null;
+  try{
+    for(const t of c.tests){
+      const inputs=t.in||[];
+      const r=await exec(ta.value,inputs,t.fix,7);last=r;
+      if(r.status==="timeout"||r.status==="toomuch"){show(r);return fail("Program nikdy neskončil. Zkontroluj cykly.")}
+      if(r.status==="error"){show(r);return fail("Kód spadl. Přečti si červenou zprávu v konzoli.")}
+      if(r.status==="input")return fail(inputs.length?`Program se ptal na víc vstupů, než měl. V tomhle testu hráč napíše jen: ${inputs.join(", ")}.`:"Tahle výzva input() nepotřebuje.",r,inputs);
+      if(t.in&&r.left>0)return fail(`Program nepoužil všechny odpovědi. Měl by se zeptat ${inputs.length===1?"jednou":inputs.length+"krát"}.`,r,inputs);
+      const ok=t.ok(r);
+      if(ok!==true)return fail(ok,r,inputs);
+    }
+  }finally{busy=false;setBusy(false)}
+  const first=!S.done[c.id];
+  S.done[c.id]=true;save();hud();
+  show(last,[["win","\nVšechny testy prošly!"]]);
+  if(first){const p=document.createElement("div");p.className="pop";p.textContent="+100";document.body.appendChild(p);setTimeout(()=>p.remove(),1200)}
+  const nx=cur.ch.find(x=>!S.done[x.id]);
+  const li=LESSONS.indexOf(cur),cleared=doneIn(cur)===cur.ch.length;
+  msg(`${first?"Výzva splněna! +100 mincí.":"Pořád správně!"} ${nx?`<br><button class="go" data-nextch="${nx.id}">Další: ${esc(nx.t)}</button>`:cleared?`<br>Svět ${cur.id} dokončen!${LESSONS[li+1]?` Svět ${cur.id+1} je otevřený.`:" Pokořil jsi celý Quest!"} <br><button class="go" id="toMap">Zpět na mapu</button>`:""}`,"good");
+  renderChs();
+}
+$("checkBtn").addEventListener("click",check);
+
+/* ---------- routing ---------- */
+function route(){
+  const h=location.hash.slice(1);
+  const m=h.match(/^world-(\d+)$/);
+  $("map").hidden=$("lessonView").hidden=$("playView").hidden=true;
+  $("navMap").removeAttribute("aria-current");$("navPlay").removeAttribute("aria-current");
+  if(m){const i=LESSONS.findIndex(l=>l.id===+m[1]);if(i>=0&&isOpen(i)){$("lessonView").hidden=false;openLesson(i);scrollTo(0,0);return}}
+  if(h==="playground"){
+    $("playView").hidden=false;$("navPlay").setAttribute("aria-current","page");$("playSlot").appendChild($("ide"));
+    setActive({kind:"play",title:"hřiště",code:S.code.play??'# Tvoje vlastní hra začíná tady\nprint("Ahoj z Hřiště!")\n'});scrollTo(0,0);return;
+  }
+  $("map").hidden=false;$("navMap").setAttribute("aria-current","page");drawMap();
+}
+addEventListener("hashchange",route);
+$("home").addEventListener("click",()=>location.hash="map");
+$("navMap").addEventListener("click",()=>location.hash="map");
+$("navPlay").addEventListener("click",()=>location.hash="playground");
+$("backMap").addEventListener("click",()=>location.hash="map");
+
+$("resetAll").addEventListener("click",()=>{$("confirmBox").hidden=false;$("resetYes").focus()});
+$("resetNo").addEventListener("click",()=>{$("confirmBox").hidden=true});
+$("resetYes").addEventListener("click",()=>{
+  S={done:{},code:{},fails:{},hintN:{}};save();if(dbRef){clearTimeout(dbTimer);push()}
+  $("confirmBox").hidden=true;hud();cur=null;
+  if(location.hash==="#map")route();else location.hash="map";
+  scrollTo(0,0);
+});
+{
+  const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
+  const fsLbl=()=>{$("fsBtn").textContent=fsEl()?"Zavřít celou obrazovku":"Celá obrazovka"};
+  $("fsBtn").addEventListener("click",async()=>{
+    try{
+      if(fsEl())await (document.exitFullscreen||document.webkitExitFullscreen).call(document);
+      else{const r=document.documentElement;await (r.requestFullscreen||r.webkitRequestFullscreen).call(r)}
+    }catch(e){$("fsBtn").textContent="Celá obrazovka tu nejde";setTimeout(fsLbl,2500)}
+  });
+  document.addEventListener("fullscreenchange",fsLbl);document.addEventListener("webkitfullscreenchange",fsLbl);
+}
+function start(d){
+  if(d&&d.done&&!Object.keys(S.done).length)merge(d);
+  hud();route();
+}
+hot?.ready?hot.ready(start):start(hot?.data??{});
+
+/* ---------- account sync (optional) ---------- */
+(async()=>{
+  try{
+    if(!window.claude?.use)return;
+    const [db,user]=await Promise.all([window.claude.use("db"),window.claude.use("user")]);
+    if(!db||!user)return;
+    const id=await user.id();if(!id)return;
+    const ref=db.doc(`data/users/${id}/state`);
+    const snap=await ref.get();
+    if(snap.exists){try{merge(JSON.parse(snap.data().json))}catch(e){}}
+    else if(snap.metadata?.fromCache)return;
+    dbRef=ref;$("saveNote").textContent="Postup se ukládá do tvého účtu, takže tě následuje i na jiná zařízení.";
+    hud();if(!$("map").hidden)drawMap();if(cur&&!$("lessonView").hidden)renderChs();
+    save();
+  }catch(e){}
+})();
+}
+</script>
+</body>
+</html>
